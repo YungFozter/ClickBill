@@ -1,0 +1,72 @@
+<resources>
+    <string name="app_name">Click &amp; Bill</string>
+    <string name="dashboard_title">TABLERO</string>
+    <string name="monthly_summary">RESUMEN MENSUAL</string>
+    <string name="total_billed">TOTAL FACTURADO</string>
+    <string name="new_invoice">NUEVA FACTURA</string>
+    <string name="new_quote">NUEVA COTIZACIÓN</string>
+    <string name="recent_activity">ACTIVIDAD RECIENTE</string>
+    <string name="view_all">VER TODO</string>
+    <string name="home">Inicio</string>
+    <string name="clients">Clientes</string>
+    <string name="products">Productos</string>
+    <string name="history">Historial</string>
+    <string name="settings">Ajustes</string>
+    <string name="status_sent">ENVIADO</string>
+    <string name="status_pending">PENDIENTE</string>
+    <string name="drawer_profile">Perfil del Emisor</string>
+    <string name="drawer_folios">Folios y Numeración</string>
+    <string name="drawer_templates">Plantillas de PDF</string>
+    <string name="drawer_currency">Moneda y Formatos</string>
+    <string name="drawer_backup">Copia de Seguridad</string>
+    <string name="drawer_dark_mode">Modo Oscuro</string>
+
+    <string name="profile_dialog_title">Perfil del Emisor</string>
+    <string name="business_name_label">Nombre del Negocio</string>
+    <string name="nit_label">NIT / ID Fiscal</string>
+    <string name="address_label">Dirección</string>
+    <string name="phone_label">Teléfono</string>
+    <string name="save_button">Guardar</string>
+    <string name="cancel_button">Cancelar</string>
+
+    <!-- Folios Strings -->
+    <string name="folios_title">Folios y Numeración</string>
+    <string name="invoices_card">Facturas</string>
+    <string name="quotes_card">Cotizaciones</string>
+    <string name="prefix_label">Prefijo (Ej: FAC)</string>
+    <string name="start_number_label">Número Inicial / Actual</string>
+    <string name="zero_fill_label">Ceros a la izquierda</string>
+    <string name="legal_resolution_switch">Activar Resolución Legal</string>
+    <string name="resolution_number_label">Número de Resolución</string>
+    <string name="resolution_date_label">Fecha de Resolución</string>
+    <string name="range_from_label">Desde</string>
+    <string name="range_to_label">Hasta</string>
+    <string name="preview_label">Vista Previa:</string>
+    <string name="range_alert_90">El rango de folios para este documento está al 90% de su capacidad. Considere renovar su resolución.</string>
+    <string name="reset_folio_button">Reiniciar Folio a 1</string>
+    <string name="auto_reset_annual">Reinicio Automático Anual</string>
+    <string name="confirm_reset_title">¿Reiniciar Folio?</string>
+    <string name="confirm_reset_message">Esta acción cambiará el número actual de folio a 1. ¿Desea continuar?</string>
+
+    <!-- Product Catalog Strings -->
+    <string name="product_catalog_title">Catálogo de Productos</string>
+    <string name="add_product">Agregar Producto</string>
+    <string name="edit_product">Editar Producto</string>
+    <string name="product_name">Nombre del Producto/Servicio</string>
+    <string name="product_description">Descripción breve</string>
+    <string name="product_price">Precio Unitario</string>
+    <string name="product_cost">Costo de Compra</string>
+    <string name="product_tax">Impuesto (IVA %)</string>
+    <string name="product_sku">Código / SKU</string>
+    <string name="product_category">Categoría</string>
+    <string name="product_stock">Stock Actual</string>
+    <string name="product_min_stock">Stock Mínimo</string>
+    <string name="product_uom">Unidad de Medida (Unidad, Kg...)</string>
+    <string name="search_products">Buscar productos…</string>
+    <string name="no_products">No hay productos en el catálogo</string>
+    <string name="delete_product_confirm">¿Eliminar este producto?</string>
+
+    <string name="section_basic">Información Básica</string>
+    <string name="section_inventory">Inventario</string>
+    <string name="section_finances">Precios y Finanzas</string>
+</resources>
