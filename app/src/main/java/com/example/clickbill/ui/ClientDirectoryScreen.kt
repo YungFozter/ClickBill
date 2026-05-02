@@ -1,5 +1,8 @@
 package com.example.clickbill.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -23,6 +26,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+import android.net.Uri
+import android.content.Context
+import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.SubcomposeAsyncImageContent
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -50,6 +66,15 @@ fun ClientDirectoryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val isFormOpen = isAddingClient || editingClient != null
+
+    BackHandler(enabled = true) {
+        if (isFormOpen) {
+            isAddingClient = false
+            editingClient = null
+        } else {
+            onBack()
+        }
+    }
 
     // Aurora Theme Colors
     val auroraDeep = Color(0xFF003178)
@@ -156,7 +181,7 @@ fun ClientDirectoryScreen(
                         AddClientForm(
                             client = editingClient,
                             isEditing = editingClient != null,
-                            onSave = { name, nit, phone, email, address, isPriority ->
+                            onSave = { name, nit, phone, email, address, isPriority, imagePath ->
                                 val clientToEdit = editingClient
 
                                 if (clientToEdit != null) {
@@ -167,7 +192,8 @@ fun ClientDirectoryScreen(
                                             phone = phone,
                                             email = email,
                                             address = address,
-                                            isPriority = isPriority
+                                            isPriority = isPriority,
+                                            imagePath = imagePath
                                         )
                                     )
                                 } else {
@@ -179,7 +205,8 @@ fun ClientDirectoryScreen(
                                             email = email,
                                             address = address,
                                             iconName = "Person",
-                                            isPriority = isPriority
+                                            isPriority = isPriority,
+                                            imagePath = imagePath
                                         )
                                     )
                                 }
@@ -525,13 +552,34 @@ fun AuroraClientCard(
                             BorderStroke(1.dp, cianTech.copy(alpha = 0.25f))
                         } else null
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            val icon = when(client.iconName) {
-                                "Domain" -> Icons.Default.Domain
-                                "LocalShipping" -> Icons.Default.LocalShipping
-                                else -> Icons.Default.Person
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            if (!client.imagePath.isNullOrEmpty()) {
+                                SubcomposeAsyncImage(
+                                    model = client.imagePath,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+                                    contentScale = ContentScale.Crop
+                                ) {
+                                    val state = painter.state
+                                    if (state is AsyncImagePainter.State.Success) {
+                                        SubcomposeAsyncImageContent()
+                                    } else if (state !is AsyncImagePainter.State.Loading) {
+                                        Icon(
+                                            imageVector = Icons.Default.Person,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(28.dp),
+                                            tint = if (isDarkTheme) cianTech else Color(0xFF00838F)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(28.dp),
+                                    tint = if (isDarkTheme) cianTech else Color(0xFF00838F)
+                                )
                             }
-                            Icon(icon, null, tint = if (isDarkTheme) cianTech else Color(0xFF00838F), modifier = Modifier.size(24.dp))
                         }
                     }
                     Spacer(modifier = Modifier.width(16.dp))
@@ -651,19 +699,48 @@ fun FilterBadge(
 fun AddClientForm(
     client: Client? = null,
     isEditing: Boolean = false,
-    onSave: (String, String, String, String, String, Boolean) -> Unit,
+    onSave: (String, String, String, String, String, Boolean, String?) -> Unit,
     isDarkTheme: Boolean = true
 ) {
     val cianTech = Color(0xFF4DD0E1)
     val auroraBorder = Color(0xFF22D3EE).copy(alpha = 0.2f)
 
+    val context = LocalContext.current
     var name by remember(client?.id) { mutableStateOf(client?.name ?: "") }
     var nit by remember(client?.id) { mutableStateOf(client?.taxId ?: "") }
     var phone by remember(client?.id) { mutableStateOf(client?.phone ?: "") }
     var email by remember(client?.id) { mutableStateOf(client?.email ?: "") }
     var address by remember(client?.id) { mutableStateOf(client?.address ?: "") }
     var isPriority by remember(client?.id) { mutableStateOf(client?.isPriority ?: false) }
+    var imagePath by remember(client?.id) { mutableStateOf(client?.imagePath) }
     var showValidationErrors by remember(client?.id) { mutableStateOf(false) }
+
+    fun saveImageToInternalStorage(uri: Uri): String? {
+        return try {
+            val fileName = "client_${UUID.randomUUID()}.jpg"
+            val file = File(context.filesDir, fileName)
+            context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                FileOutputStream(file).use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+            }
+            file.absolutePath
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { 
+            val savedPath = saveImageToInternalStorage(it)
+            if (savedPath != null) {
+                imagePath = savedPath
+            }
+        }
+    }
 
     val trimmedName = name.trim()
     val trimmedNit = nit.trim()
@@ -722,7 +799,10 @@ fun AddClientForm(
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     // Avatar / Photo Section
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.clickable { imagePickerLauncher.launch("image/*") }
+                    ) {
                         Surface(
                             modifier = Modifier.size(120.dp),
                             shape = CircleShape,
@@ -730,12 +810,33 @@ fun AddClientForm(
                             border = BorderStroke(1.dp, if (isDarkTheme) cianTech.copy(alpha = 0.3f) else Color.Gray.copy(alpha = 0.3f))
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.PhotoCamera,
-                                    null,
-                                    tint = if (isDarkTheme) Color.White.copy(alpha = 0.3f) else Color.Gray,
-                                    modifier = Modifier.size(40.dp)
-                                )
+                                if (!imagePath.isNullOrEmpty()) {
+                                    SubcomposeAsyncImage(
+                                        model = imagePath,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    ) {
+                                        val state = painter.state
+                                        if (state is AsyncImagePainter.State.Success) {
+                                            SubcomposeAsyncImageContent()
+                                        } else if (state !is AsyncImagePainter.State.Loading) {
+                                            Icon(
+                                                imageVector = Icons.Default.Person,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(60.dp),
+                                                tint = if (isDarkTheme) Color.White.copy(alpha = 0.3f) else Color.Gray.copy(alpha = 0.3f)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(60.dp),
+                                        tint = if (isDarkTheme) Color.White.copy(alpha = 0.3f) else Color.Gray.copy(alpha = 0.3f)
+                                    )
+                                }
                             }
                         }
                         // Edit Button Overlay
@@ -806,7 +907,7 @@ fun AddClientForm(
                     FormTextField(
                         value = phone,
                         onValueChange = { phone = it },
-                        placeholder = "+502 0000 0000",
+                        placeholder = "+591 ---- ----",
                         leadingIcon = Icons.Default.Call,
                         isDarkTheme = isDarkTheme
                     )
@@ -841,7 +942,7 @@ fun AddClientForm(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        "Asignar estatus VIP y facturación inmediata",
+                                        "Asignar estatus VIP",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isDarkTheme) Color.White.copy(alpha = 0.5f) else Color.Gray,
                                         fontSize = 10.sp
@@ -868,7 +969,7 @@ fun AddClientForm(
                         onClick = {
                             showValidationErrors = true
                             if (isFormValid) {
-                                onSave(trimmedName, trimmedNit, phone.trim(), trimmedEmail, address.trim(), isPriority)
+                                onSave(trimmedName, trimmedNit, phone.trim(), trimmedEmail, address.trim(), isPriority, imagePath)
                             }
                         },
                         modifier = Modifier

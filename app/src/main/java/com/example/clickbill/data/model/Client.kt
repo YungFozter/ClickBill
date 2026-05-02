@@ -13,5 +13,6 @@ data class Client(
     val email: String,
     val address: String = "",
     val iconName: String = "Person",
-    val isPriority: Boolean = false
+    val isPriority: Boolean = false,
+    val imagePath: String? = null
 )
