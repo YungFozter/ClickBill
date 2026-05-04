@@ -65,4 +65,9 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             productDao.deleteProduct(product)
         }
     }
+
+    fun isSKUUnique(sku: String?): Boolean {
+        return if (sku.isNullOrBlank()) true
+        else !_products.value.any { it.sku?.equals(sku, ignoreCase = true) ?: false }
+    }
 }

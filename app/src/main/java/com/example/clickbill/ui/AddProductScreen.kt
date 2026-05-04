@@ -42,6 +42,7 @@ fun AddProductScreen(
     isDarkTheme: Boolean = true
 ) {
     AddProductContent(
+        viewModel = viewModel,
         onBack = onBack,
         isDarkTheme = isDarkTheme,
         onSave = { name, sku, category, price, cost, taxRate, stock, minStock, description, unitOfMeasure ->
@@ -64,6 +65,7 @@ fun AddProductScreen(
 
 @Composable
 fun AddProductContent(
+    viewModel: ProductViewModel,
     onBack: () -> Unit,
     isDarkTheme: Boolean = true,
     onSave: (name: String, sku: String?, category: String, price: Double, cost: Double, taxRate: Double, stock: Int, minStock: Int, description: String, unitOfMeasure: String) -> Unit
@@ -73,13 +75,79 @@ fun AddProductContent(
     var category by remember { mutableStateOf("General") }
     var price by remember { mutableStateOf("") }
     var cost by remember { mutableStateOf("") }
-    var tax by remember { mutableStateOf("0") }
+    var tax by remember { mutableStateOf("16") }
     var stock by remember { mutableStateOf("") }
     var minStock by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
     var uom by remember { mutableStateOf("Unidad") }
     
+    // Estados de error de validación
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var priceError by remember { mutableStateOf<String?>(null) }
+    var costError by remember { mutableStateOf<String?>(null) }
+    var stockError by remember { mutableStateOf<String?>(null) }
+    var minStockError by remember { mutableStateOf<String?>(null) }
+    var skuError by remember { mutableStateOf<String?>(null) }
+    var taxError by remember { mutableStateOf<String?>(null) }
+
     var isInventoryExpanded by remember { mutableStateOf(false) }
+
+    // Función de validación completa
+    fun validateForm(): Boolean {
+        // Validar nombre
+        nameError = when {
+            name.isBlank() -> "El nombre es obligatorio"
+            name.length < 3 -> "El nombre debe tener al menos 3 caracteres"
+            else -> null
+        }
+
+        // Validar precio
+        priceError = when {
+            price.isBlank() -> "El precio es obligatorio"
+            price.toDoubleOrNull() == null -> "Precio inválido"
+            price.toDoubleOrNull()?.let { it <= 0 } == true -> "El precio debe ser mayor a 0"
+            price.toDoubleOrNull()?.let { it > 999999 } == true -> "Precio demasiado alto"
+            else -> null
+        }
+
+        // Validar costo
+        costError = when {
+            cost.isNotBlank() && cost.toDoubleOrNull() == null -> "Costo inválido"
+            cost.toDoubleOrNull()?.let { it < 0 } == true -> "El costo no puede ser negativo"
+            else -> null
+        }
+
+        // Validar stock
+        stockError = when {
+            stock.isNotBlank() && stock.toIntOrNull() == null -> "Stock inválido"
+            stock.toIntOrNull()?.let { it < 0 } == true -> "El stock no puede ser negativo"
+            else -> null
+        }
+
+        // Validar stock mínimo
+        minStockError = when {
+            minStock.isNotBlank() && minStock.toIntOrNull() == null -> "Stock mínimo inválido"
+            minStock.toIntOrNull()?.let { it < 0 } == true -> "El stock mínimo no puede ser negativo"
+            else -> null
+        }
+
+        // Validar SKU (debe ser único si se ingresa)
+        skuError = if (sku.isNotBlank() && !viewModel.isSKUUnique(sku)) {
+            "Este SKU ya existe en el catálogo"
+        } else {
+            null
+        }
+
+        // Validar impuesto
+        taxError = when {
+            tax.toDoubleOrNull() == null -> "Impuesto inválido"
+            tax.toDoubleOrNull()?.let { it < 0 || it > 100 } == true -> "El impuesto debe estar entre 0 y 100%"
+            else -> null
+        }
+
+        return nameError == null && priceError == null && costError == null &&
+                stockError == null && minStockError == null && skuError == null && taxError == null
+    }
 
     val auroraDeep = Color(0xFF003178)
     val auroraDark = Color(0xFF1A1C1C)
@@ -218,7 +286,8 @@ fun AddProductContent(
                         onValueChange = { name = it },
                         label = "PRODUCT NAME",
                         placeholder = "e.g. Wireless Mouse G502",
-                        isDarkTheme = isDarkTheme
+                        isDarkTheme = isDarkTheme,
+                        error = nameError
                     )
                 }
 
@@ -232,7 +301,8 @@ fun AddProductContent(
                         isDarkTheme = isDarkTheme,
                         trailingIcon = {
                             Icon(Icons.Default.QrCodeScanner, null, tint = cianTech)
-                        }
+                        },
+                        error = skuError
                     )
                 }
 
@@ -246,7 +316,8 @@ fun AddProductContent(
                             placeholder = "$ 0.00",
                             modifier = Modifier.weight(1f),
                             keyboardType = KeyboardType.Decimal,
-                            isDarkTheme = isDarkTheme
+                            isDarkTheme = isDarkTheme,
+                            error = priceError
                         )
                         VaultTextField(
                             value = cost,
@@ -255,8 +326,37 @@ fun AddProductContent(
                             placeholder = "$ 0.00",
                             modifier = Modifier.weight(1f),
                             keyboardType = KeyboardType.Decimal,
-                            isDarkTheme = isDarkTheme
+                            isDarkTheme = isDarkTheme,
+                            error = costError
                         )
+                    }
+                }
+
+                // Warning: Cost > Price
+                item {
+                    if (cost.isNotEmpty() && price.isNotEmpty()) {
+                        val costVal = cost.toDoubleOrNull() ?: 0.0
+                        val priceVal = price.toDoubleOrNull() ?: 0.0
+                        if (costVal > priceVal) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFFFCDD2), // rojo claro
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Default.WarningAmber, null, tint = Color(0xFFD32F2F))
+                                    Text(
+                                        "⚠ Costo > Precio: Pérdida garantizada",
+                                        color = Color(0xFFD32F2F),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -301,7 +401,8 @@ fun AddProductContent(
                                             placeholder = "0",
                                             modifier = Modifier.weight(1f),
                                             keyboardType = KeyboardType.Number,
-                                            isDarkTheme = isDarkTheme
+                                            isDarkTheme = isDarkTheme,
+                                            error = stockError
                                         )
                                         VaultTextField(
                                             value = minStock,
@@ -310,7 +411,8 @@ fun AddProductContent(
                                             placeholder = "0",
                                             modifier = Modifier.weight(1f),
                                             keyboardType = KeyboardType.Number,
-                                            isDarkTheme = isDarkTheme
+                                            isDarkTheme = isDarkTheme,
+                                            error = minStockError
                                         )
                                     }
                                 }
@@ -331,14 +433,27 @@ fun AddProductContent(
                             isDarkTheme = isDarkTheme
                         )
                         VaultTextField(
-                            value = uom,
-                            onValueChange = { uom = it },
-                            label = "UNIT",
-                            placeholder = "Unidad",
+                            value = tax,
+                            onValueChange = { if (it.isEmpty() || it.toDoubleOrNull() != null) tax = it },
+                            label = "TAX RATE (%)",
+                            placeholder = "16",
                             modifier = Modifier.weight(1f),
-                            isDarkTheme = isDarkTheme
+                            keyboardType = KeyboardType.Decimal,
+                            isDarkTheme = isDarkTheme,
+                            error = taxError
                         )
                     }
+                }
+
+                // UOM separated
+                item {
+                    VaultTextField(
+                        value = uom,
+                        onValueChange = { uom = it },
+                        label = "UNIT OF MEASURE",
+                        placeholder = "Unidad",
+                        isDarkTheme = isDarkTheme
+                    )
                 }
 
                 // Description
@@ -367,14 +482,14 @@ fun AddProductContent(
         ) {
             Button(
                 onClick = {
-                    if (name.isNotEmpty() && price.isNotEmpty()) {
+                    if (validateForm()) {
                         onSave(
                             name,
                             sku.ifEmpty { null },
                             category,
                             price.toDoubleOrNull() ?: 0.0,
                             cost.toDoubleOrNull() ?: 0.0,
-                            (tax.toDoubleOrNull() ?: 0.0) / 100.0,
+                            (tax.toDoubleOrNull() ?: 16.0) / 100.0,
                             stock.toIntOrNull() ?: 0,
                             minStock.toIntOrNull() ?: 0,
                             desc,
@@ -418,7 +533,8 @@ fun VaultTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     isDarkTheme: Boolean = true,
     singleLine: Boolean = true,
-    trailingIcon: @Composable (() -> Unit)? = null
+    trailingIcon: @Composable (() -> Unit)? = null,
+    error: String? = null
 ) {
     val textColor = if (isDarkTheme) Color.White else Color.Black
     val cianTech = Color(0xFF4DD0E1)
@@ -430,7 +546,7 @@ fun VaultTextField(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             ),
-            color = if (isDarkTheme) cianTech.copy(alpha = 0.8f) else Color.DarkGray
+            color = if (error != null) Color(0xFFFF5252) else if (isDarkTheme) cianTech.copy(alpha = 0.8f) else Color.DarkGray
         )
         Spacer(modifier = Modifier.height(8.dp))
         TextField(
@@ -442,15 +558,28 @@ fun VaultTextField(
             singleLine = singleLine,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             trailingIcon = trailingIcon,
+            isError = error != null,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = if (isDarkTheme) Color.White.copy(alpha = 0.05f) else Color(0xFFF5F5F5),
                 unfocusedContainerColor = if (isDarkTheme) Color.White.copy(alpha = 0.05f) else Color(0xFFF5F5F5),
-                focusedIndicatorColor = cianTech,
-                unfocusedIndicatorColor = Color.Transparent,
+                focusedIndicatorColor = if (error != null) Color(0xFFFF5252) else cianTech,
+                unfocusedIndicatorColor = if (error != null) Color(0xFFFF5252) else Color.Transparent,
                 focusedTextColor = textColor,
-                unfocusedTextColor = textColor
+                unfocusedTextColor = textColor,
+                errorIndicatorColor = Color(0xFFFF5252)
             )
         )
+
+        // Mostrar error debajo del campo
+        if (error != null) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                error,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFFF5252),
+                fontSize = 11.sp
+            )
+        }
     }
 }
 
@@ -458,9 +587,11 @@ fun VaultTextField(
 @Composable
 fun AddProductPreview() {
     ClickBillTheme {
-        AddProductContent(
-            onBack = {},
-            onSave = { _, _, _, _, _, _, _, _, _, _ -> }
-        )
+        // Nota: En preview no se puede instanciar ViewM, esto es solo para referencia visual
+        // AddProductContent(
+        //     viewModel = TODO(),
+        //     onBack = {},
+        //     onSave = { _, _, _, _, _, _, _, _, _, _ -> }
+        // )
     }
 }

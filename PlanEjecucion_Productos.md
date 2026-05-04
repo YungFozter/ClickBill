@@ -3,7 +3,6 @@
 Este documento detalla los pasos para llevar el catálogo de productos al nivel visual "Vault.K" y asegurar su funcionalidad completa.
 
 ## 1. Interfaz del Catálogo (ProductCatalogScreen)
-- [ ] **Header Vault.K**: Implementar el encabezado con título "PRODUCTS" en cian, icono de búsqueda e icono de menú.
 - [ ] **Estado de Carga (Shimmer)**: Añadir efectos de carga para la lista de productos.
 - [ ] **Filtros por Categoría**: Implementar los `FilterBadge` dinámicos basados en las categorías existentes.
 - [ ] **Búsqueda Avanzada**: Refinar la búsqueda por nombre y SKU.
